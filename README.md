@@ -1,142 +1,101 @@
-#  Hospital Data Analytics Dashboard
+# Hospital Business Intelligence Dashboard
 
-> An end-to-end hospital management analytics system built with **Power BI** and **MySQL**, delivering insights across patient care, operations, finance, inventory, and staff performance through **5 interactive dashboards**.
-
----
-
-##  Project Overview
-
-This project transforms raw hospital operational data from MySQL into interactive Power BI dashboards, giving hospital management real-time visibility into patient care, staff performance, room utilization, billing, and inventory — all in one place.
+> An end-to-end hospital analytics solution integrating **MySQL** with **Power BI**, consolidating data across **15 relational tables** into **5 interactive dashboards** for real-time operational, clinical, financial, and inventory insights.
 
 ---
 
-## 🛠 Tech Stack
+## Project Overview
+
+This project transforms raw hospital operational data stored in MySQL into a Power BI Business Intelligence solution. Two SQL views flatten 15 normalized tables into Power BI-ready datasets, which are then modeled using a star schema and visualized through 5 dashboards covering patient care, doctor performance, bed/room occupancy, billing & finance, and medical inventory.
+
+---
+
+## Tech Stack
 
 | Layer | Technology |
 |---|---|
 | Database | MySQL 8.0 |
 | BI & Visualization | Microsoft Power BI Desktop |
 | Data Connectivity | MySQL ODBC Connector |
-| Query Language | SQL (Views / Joins) |
+| Query Language | SQL (Multi-table JOINs / Views) |
 | Data Modeling | Star Schema (Power BI Relationships) |
+| Measures | DAX (15+ calculated measures) |
 
 ---
 
-##  Database Schema
+## Repository Structure
 
-### Patient & Clinical
-
-| Table | Description |
-|---|---|
-| `patient` | Demographics — name, age, gender, blood group, admission/discharge dates, status |
-| `doctor` | Profiles — specialization, department, experience, salary, availability |
-| `appointment` | Patient–doctor appointment linkage |
-| `surgery` | Surgical records with date, time, status, and notes |
-| `satisfaction_score` | Patient feedback and star ratings |
-
-### Operational
-
-| Table | Description |
-|---|---|
-| `beds` | Bed assignment — patient, occupied_from/till, status |
-| `rooms` | Room type, floor, capacity, daily charge, maintenance cost |
-| `department` | Department name and total staff count |
-
-### Financial & Inventory
-
-| Table | Description |
-|---|---|
-| `hospital_bills` | Full billing — room, surgery, medicine, tests, doctor fees, discounts, payment status |
-| `medical_stock` | Medicine inventory — cost/unit price, qty, expiry, batch number, reorder level |
-| `supplier` | Supplier details linked to medicine stock |
+```
+Hospital-Dashboard/
+│
+├── Hospital_Dashboard.pbix    # Power BI file — all 5 dashboards + data model + DAX
+├── patient_info.sql           # SQL view — joins 9 tables: patient, doctor, beds, rooms,
+│                              #   department, satisfaction_score, surgery, appointment, hospital_bills
+├── medical_stock.sql          # SQL view — joins medical_stock + supplier
+└── README.md
+```
 
 ---
 
-##  Dashboards & Screenshots
+## SQL Views
 
-<!-- Add screenshot below -->
-![image](https://github.com/garvitkumbhat619/Hospital_Dashboard/blob/main/Dashboard%20snaps/Screenshot%202025-09-21%20052930.png)
-![image](https://github.com/garvitkumbhat619/Hospital_Dashboard/blob/main/Dashboard%20snaps/Screenshot%202025-09-21%20052943.png)
-![image](https://github.com/garvitkumbhat619/Hospital_Dashboard/blob/main/Dashboard%20snaps/Screenshot%202025-09-21%20193410.png)
-![image](https://github.com/garvitkumbhat619/Hospital_Dashboard/blob/main/Dashboard%20snaps/Screenshot%202025-09-21%20053052.png)
-![image](https://github.com/garvitkumbhat619/Hospital_Dashboard/blob/main/Dashboard%20snaps/Screenshot%202025-09-21%20053103.png)
-![image](https://github.com/garvitkumbhat619/Hospital_Dashboard/blob/main/Dashboard%20snaps/Screenshot%202025-09-21%20053124.png)
+### `patient_info.sql` — Core Clinical & Operational View
 
----
+Flattens **9 tables** into one Power BI-ready flat view using LEFT JOINs:
 
-##  KPIs & Metrics
+```
+patient → satisfaction_score   (1:1 — one rating per patient)
+patient → surgery               (1:1 — surgical record per patient)
+patient → hospital_bills        (1:1 — billing record per patient)
+patient → beds → rooms          (bed assignment → room details)
+rooms   → department            (room belongs to a department)
+patient → appointment → doctor  (patient's assigned doctor via appointment)
+```
 
-### Patient
-| KPI | Formula / Source |
-|---|---|
-| Total Patients | COUNT(patient_id) |
-| Currently Admitted | Patients with active bed assignment |
-| Avg Length of Stay | AVG(discharge_date − admission_date) |
-| Satisfaction Score | AVG(satisfaction_rating) |
-| Discharge Rate | Discharged / Total × 100 |
+**Columns exposed:** patient demographics, admission/discharge dates, admission status (Admitted vs Discharged via CASE WHEN), doctor profile, bed details, room type & charges, department, satisfaction rating, surgery details, full billing breakdown (room/surgery/medicine/test/doctor fees, discount, payment status).
 
-### Operational
-| KPI | Formula / Source |
-|---|---|
-| Bed Occupancy Rate | Occupied beds / Total beds × 100 |
-| Room Utilization by Type | Occupied rooms / Total rooms per type |
-| Surgery Completion Rate | Completed / Scheduled × 100 |
-| Doctor Availability Rate | Available doctors / Total doctors × 100 |
+### `medical_stock.sql` — Inventory View
 
-### Financial
-| KPI | Formula / Source |
-|---|---|
-| Total Revenue | SUM(total_amount) |
-| Net Revenue | total_amount − discount |
-| Collection Efficiency | paid_amount / total_amount × 100 |
-| Pending Receivables | SUM unpaid / partial bills |
-| Avg Bill per Patient | Total revenue / Billed patients |
-
-### Inventory
-| KPI | Formula / Source |
-|---|---|
-| Total Stock Value | SUM(stock_qty × cost_price) |
-| Below Reorder Level | stock_qty < reorder_level |
-| Expiry Alerts (90 days) | expiry_date ≤ TODAY() + 90 |
-| Gross Margin % | (unit_price − cost_price) / unit_price × 100 |
+Joins `medical_stock` with `supplier` to produce a single inventory record per medicine including cost price, unit price, stock qty, expiry date, batch number, reorder level, and supplier name.
 
 ---
 
-##  Summary of Findings
+## Database Schema — 15 Tables
 
-- **Discharge trends** show consistent monthly patterns with seasonal variations, enabling proactive capacity planning.
-- **Surgery charges** are the dominant revenue source, consistently outpacing room, medicine, test, and doctor fee categories.
-- **Most patients (31–60 age range)** represent the core demographic for hospital services, particularly for surgical and specialist care.
-- **Satisfaction ratings are high**, with 4- and 5-star ratings being the most frequent, reflecting positive patient experience overall.
-- **Appointments and surgeries** are evenly distributed across the week and month, indicating stable scheduling without major bottlenecks.
-- **Medicine stock and sales quantities** are tightly tracked — spikes in medicine sales correlate with seasonal admission peaks.
-- **ICU and private rooms** have significantly higher occupancy rates than general wards, suggesting higher demand for specialized accommodations.
-- **Staff and doctor counts** remain stable throughout the dashboard period, maintaining consistent care capacity.
-- **Most patient test results** return as "Normal," suggesting effective routine care and treatment protocols.
-- **Some test result fields** appear as "Blank" or incomplete, indicating gaps in diagnostic data capture that need resolution.
+### Patient & Clinical (5 tables)
 
----
-
-##  Key Questions Explored
-
-| # | Question |
+| Table | Key Columns |
 |---|---|
-| 1 | Why do surgery charges consistently dominate other revenue categories? |
-| 2 | What causes monthly spikes in medicine sales and patient discharges? |
-| 3 | Do age or demographic factors influence satisfaction scores and patient outcomes? |
-| 4 | How does staff count affect patient throughput and satisfaction by department? |
-| 5 | Is medicine stock depletion correlated with admission peaks or illness outbreaks? |
-| 6 | What improvements can be made for departments or specialties with lower patient ratings? |
-| 7 | Are available beds and room types matched to patient demand throughout the year? |
-| 8 | How effective are follow-up appointments in improving discharge rates and test outcomes? |
-| 9 | Do certain payment methods correlate with higher billed amounts or service utilization? |
-| 10 | Are there gaps in diagnostic coverage for test results still marked as "Blank"? |
+| `patient` | patient_id, name, age, gender, blood_group, admission_date, discharge_date, status |
+| `doctor` | doctor_id, name, specialization, department, experience_years, salary, availability |
+| `appointment` | appointment_id, patient_id, doctor_id, appointment_date, status |
+| `surgery` | surgery records linked to appointments — date, time, status, reason, notes |
+| `satisfaction_score` | satisfaction_id, patient_id, rating (1–5 stars), feedback |
+
+### Operational (3 tables)
+
+| Table | Key Columns |
+|---|---|
+| `beds` | bed_id, patient_id, room_id, occupied_from, occupied_till, status |
+| `rooms` | room_id, department_id, room_type, floor, capacity, daily_charge, maintenance_cost |
+| `department` | department_id, name, total_staff |
+
+### Financial & Inventory (4 tables)
+
+| Table | Key Columns |
+|---|---|
+| `hospital_bills` | bill_id, patient_id, room_charges, surgery_charges, medicine_charges, test_charges, doctor_fees, discount, total_amount, paid_amount, payment_status |
+| `medical_stock` | medicine_id, name, category, supplier_id, cost_price, unit_price, stock_qty, expiry_date, reorder_level |
+| `supplier` | supplier_id, name, contact details |
+
+### Additional (3 tables)
+> `appointment`, `satisfaction_score`, `surgery` — referenced above but serve as bridge/detail tables in the schema
 
 ---
 
-##  Data Model
+## Data Model — Star Schema
 
-Power BI star schema with `patient` as the central hub:
+`patient` acts as the central fact hub; all clinical and financial tables radiate from it:
 
 ```
 satisfaction_score ─┐
@@ -149,7 +108,7 @@ medical_stock ──► supplier
 ```
 
 **Key Relationships:**
-- `patient.patient_id` → `satisfaction_score`, `surgery`, `hospital_bills`, `beds` (1:1 or 1:Many)
+- `patient.patient_id` → `satisfaction_score`, `surgery`, `hospital_bills`, `beds` (1:Many)
 - `beds.room_id` → `rooms.room_id` (Many:1)
 - `rooms.department_id` → `department.department_id` (Many:1)
 - `appointment.doctor_id` → `doctor.doctor_id` (Many:1)
@@ -157,57 +116,84 @@ medical_stock ──► supplier
 
 ---
 
-## 🧾 SQL Views
+## KPIs & DAX Measures (15+)
 
-### `patient_info.sql`
-Flattens 9 tables into a single Power BI-ready view — patient demographics, doctor assignment, bed/room details, department, satisfaction, surgery, and billing.
+### Patient Dashboard
+| Measure | Logic |
+|---|---|
+| Total Patients | `COUNT(patient_id)` |
+| Currently Admitted | Patients with active bed assignment (`CASE WHEN bed_id IS NULL`) |
+| Avg Length of Stay | `AVG(discharge_date − admission_date)` |
+| Avg Satisfaction Score | `AVG(satisfaction_rating)` |
+| Discharge Rate % | `Discharged / Total × 100` |
 
-### `medical_stock.sql`
-Joins medicine inventory with supplier data to produce a complete stock record with pricing, quantity, expiry, and reorder levels.
+### Operational Dashboard
+| Measure | Logic |
+|---|---|
+| Bed Occupancy Rate % | `Occupied beds / Total beds × 100` |
+| Room Utilization by Type | `Occupied rooms / Total rooms per type` |
+| Surgery Completion Rate % | `Completed / Scheduled × 100` |
+| Doctor Availability Rate % | `Available doctors / Total doctors × 100` |
+
+### Financial Dashboard
+| Measure | Logic |
+|---|---|
+| Total Revenue | `SUM(total_amount)` |
+| Net Revenue | `SUM(total_amount − discount)` |
+| Collection Efficiency % | `SUM(paid_amount) / SUM(total_amount) × 100` |
+| Pending Receivables | `SUM` of unpaid/partial bills |
+| Avg Bill per Patient | `Total Revenue / COUNT(billed patients)` |
+
+### Inventory Dashboard
+| Measure | Logic |
+|---|---|
+| Total Stock Value | `SUM(stock_qty × cost_price)` |
+| Items Below Reorder Level | `stock_qty < reorder_level` |
+| Expiry Alerts (90 days) | `expiry_date ≤ TODAY() + 90` |
+| Gross Margin % | `(unit_price − cost_price) / unit_price × 100` |
 
 ---
 
-## ⚙️ Setup & Installation
+## 5 Dashboards
+
+| # | Dashboard | Key Visuals |
+|---|---|---|
+| 1 | **Patient Overview** | Total patients, demographics (age/gender/blood group), admission trends, satisfaction distribution, discharge rate |
+| 2 | **Doctor & Department** | Doctor performance by department, appointment volume, availability rate, experience vs. patient load |
+| 3 | **Bed & Room Occupancy** | Bed occupancy heatmap, room type utilization, floor-wise capacity, maintenance cost analysis |
+| 4 | **Billing & Finance** | Revenue breakdown by category (surgery/room/medicine/test), collection efficiency, payment method split, What-If commission calculator |
+| 5 | **Medical Inventory** | Stock levels vs reorder thresholds, expiry alerts, gross margin by medicine category, supplier analysis |
+
+**Dashboard Features:** Dynamic slicers (date range, department, doctor, room type), conditional formatting, heatmaps, drill-through, and a What-If parameter for commission scenario modeling.
+
+---
+
+## Key Findings
+
+- **Surgery charges** are the dominant revenue source, consistently outpacing room, medicine, test, and doctor fee categories.
+- **ICU and private rooms** have significantly higher occupancy rates than general wards, indicating higher demand for specialized care.
+- **Age group 31–60** represents the core patient demographic, particularly for surgical and specialist services.
+- **Satisfaction ratings skew high** (4–5 stars most frequent), reflecting positive patient experience overall.
+- **Medicine stock and admission peaks** are correlated — spikes in medicine sales align with seasonal admission surges.
+- **Some test result fields** are blank/incomplete, indicating gaps in diagnostic data capture that need resolution.
+
+---
+
+## Setup & Usage
 
 **Prerequisites:** MySQL 8.0+, Power BI Desktop, MySQL ODBC Connector
 
-```bash
-# 1. Clone the repo
-git clone https://github.com/yourusername/hospital-analytics-dashboard.git
-
-# 2. Set up the database
-mysql -u root -p < schema.sql
-mysql -u root -p hospital_db < seed_data.sql
-```
-
 ```sql
--- 3. Create SQL views
+-- 1. Load your hospital database schema and seed data into MySQL
+
+-- 2. Create the SQL views
 SOURCE patient_info.sql;
 SOURCE medical_stock.sql;
 ```
 
-**4. Connect Power BI:**
-Open `Hospital_Dashboard.pbix` → **Home → Transform Data → Data Source Settings** → update server & credentials → **Refresh**
+**3. Connect Power BI:**
+Open `Hospital_Dashboard.pbix` → **Home → Transform Data → Data Source Settings** → update MySQL server name & credentials → **Refresh All**
 
 ---
 
-## 📁 Project Structure
-
-```
-hospital-analytics-dashboard/
-│
-├── Hospital_Dashboard.pbix    # Power BI file — all 5 dashboards
-├── patient_info.sql           # SQL view — patient, clinical & billing
-├── medical_stock.sql          # SQL view — inventory & supplier
-├── schema.sql                 # Database DDL
-├── seed_data.sql              # Sample data
-├── screenshots/               # Dashboard screenshots
-│   ├── patient_overview.png
-│   ├── doctor_department.png
-│   ├── bed_room_occupancy.png
-│   ├── medical_stock.png
-│   └── billing_financial.png
-└── README.md
-```
-
-> *Built to bring data-driven decision making to healthcare.*
+> *Built to bring data-driven decision making to healthcare operations.*
